@@ -114,7 +114,7 @@ void Skin::registerControl (juce::Component& c, const juce::String& id, const ju
     Control ctl;
     ctl.comp = &c;
     ctl.id = id;
-    ctl.label = label;
+    ctl.label = label.isNotEmpty() ? label : (textOf (c).isNotEmpty() ? textOf (c) : (c.getName().isNotEmpty() ? c.getName() : id));
     ctl.group = group;
     ctl.flags = flags;
     controls.push_back (std::move (ctl));
@@ -257,6 +257,13 @@ void Skin::applyLayout()
     previewCountdown = juce::jmax (previewCountdown, 8);
 }
 
+bool Skin::visibleInRoot (juce::Component& c) const
+{
+    for (auto* p = &c; p != nullptr && p != root.getComponent(); p = p->getParentComponent())
+        if (! p->isVisible()) return false;
+    return true;
+}
+
 juce::String Skin::textOf (juce::Component& c)
 {
     if (auto* b = dynamic_cast<juce::Button*> (&c)) return b->getButtonText();
@@ -312,6 +319,7 @@ juce::var Skin::buildManifest() const
     for (auto& c : controls)
     {
         if (c.comp == nullptr) continue;
+        if (! c.hiddenBySkin && ! visibleInRoot (*c.comp)) continue; // other page / closed panel
         auto* o = new juce::DynamicObject();
         o->setProperty ("id", c.id); o->setProperty ("label", c.label); o->setProperty ("group", c.group);
         o->setProperty ("x", c.def.getX()); o->setProperty ("y", c.def.getY());
@@ -364,6 +372,12 @@ void Skin::timerCallback()
         const bool exists = f.existsAsFile();
         if (exists != hadFile || (exists && f.getLastModificationTime() != lastModified))
             reload();
+    }
+    if (ticks % 10 == 0 && root != nullptr && manifestCountdown < 0
+        && juce::JSON::toString (buildManifest(), false) != lastManifestText)
+    {
+        manifestCountdown = 2; // a page or panel changed: tell the hub, with a new capture
+        previewCountdown = juce::jmax (previewCountdown, 4);
     }
     if (manifestCountdown >= 0 && manifestCountdown-- == 0) writeManifest();
     if (previewCountdown >= 0 && previewCountdown-- == 0) writePreview();

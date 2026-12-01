@@ -43,6 +43,9 @@ public:
 
     //== current values (defaults when the skin does not set them)
     juce::Colour colour (const juce::String& id) const;
+    /** true when the skin sets this colour (false = the plugin keeps its own, e.g. its built-in theme) */
+    bool hasColour (const juce::String& id) const { return colours.count (id) > 0; }
+    bool hasFont (const juce::String& id = "main") const { auto it = fonts.find (id); return it != fonts.end() && it->second.isNotEmpty(); }
     juce::String fontFamily (const juce::String& id = "main") const;
     float fontScale() const noexcept { return scale; }
     juce::Font font (float height, bool bold = false, const juce::String& id = "main") const;
@@ -51,7 +54,9 @@ public:
 
     //== components
     void attach (juce::Component& editorRoot);
-    void registerControl (juce::Component&, const juce::String& id, const juce::String& label,
+    /** label empty = the button / label text, else the component name. Only controls visible at
+        the time (current page) are listed in the hub; their skin settings are kept for all pages. */
+    void registerControl (juce::Component&, const juce::String& id, const juce::String& label = {},
                           const juce::String& group = {}, int flags = allFlags);
     /** Call at the very end of the root's resized(). */
     void applyLayout();
@@ -86,6 +91,7 @@ private:
     void writeManifest();
     void writePreview();
     juce::var buildManifest() const;
+    bool visibleInRoot (juce::Component&) const;
     static juce::String textOf (juce::Component&);
     static void setTextOf (juce::Component&, const juce::String&);
     static bool writeAtomically (const juce::File&, const juce::String&);
