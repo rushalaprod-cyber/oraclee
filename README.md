@@ -1,4 +1,4 @@
-# oraclee  ·  v2.0.1
+# oraclee  ·  v2.1.0
 
 **oraclee** transforme un sample audio en MIDI : batterie, basse, accords et mélodie séparés, vélocités, MIDI calé sur le BPM de ta session, et un piano roll façon FL Studio pour retoucher les notes avant de les glisser dans ton DAW.
 
@@ -18,6 +18,13 @@ Formats : **VST3**, **AU** (macOS) et **appli autonome**.
 - **Vélocités** issues de la force d'attaque de chaque note, retouchables dans la ligne de vélocité.
 - **Piano roll** (inspiré de FL Studio) avec lecteur interne.
 - **Jouer avec le DAW** : pendant la lecture du projet, oraclee envoie son MIDI en direct, un canal par instrument.
+
+## Personnalisation (Écosystème)
+
+oraclee fait partie de l'**Écosystème** : ouvre l'appli hub pour changer ses couleurs, sa police,
+sa texture, la taille de sa fenêtre, et déplacer, masquer ou renommer chacun de ses contrôles.
+Les changements s'appliquent en direct, même pendant que le plugin tourne dans ton DAW.
+Le module utilisé est copié dans `external/eco_skin` (spec 1).
 
 ## Piano roll : commandes
 

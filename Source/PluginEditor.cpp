@@ -5,7 +5,9 @@ using mex::fr;
 namespace T = theme;
 
 //==============================================================================
-OracleeLookAndFeel::OracleeLookAndFeel()
+OracleeLookAndFeel::OracleeLookAndFeel() { refreshColours(); }
+
+void OracleeLookAndFeel::refreshColours()
 {
     setColour (juce::ResizableWindow::backgroundColourId, T::bg);
     setColour (juce::TextButton::buttonColourId, T::panel2);
@@ -444,9 +446,134 @@ Sample2MidiEditor::Sample2MidiEditor (Sample2MidiProcessor& p)
     updateToolbar();
     startTimerHz (30);
 
+    setupSkin();
     setResizable (true, true);
     setResizeLimits (1200, 760, 2800, 1800);
-    setSize (1440, 900);
+    const auto ws = skin.windowSize (1440, 900);
+    setSize (ws.getWidth(), ws.getHeight());
+}
+
+//==============================================================================
+// Ecosysteme: everything the hub can change (colours, fonts, texture, each control).
+void Sample2MidiEditor::setupSkin()
+{
+   #define ORACLEE_SKIN_COLOUR(name, argb, label, group) \
+    skin.addColour (#name, juce::String::fromUTF8 (label), juce::Colour ((juce::uint32) argb), juce::String::fromUTF8 (group));
+    ORACLEE_COLOURS (ORACLEE_SKIN_COLOUR)
+   #undef ORACLEE_SKIN_COLOUR
+    skin.addFont ("main", "Police");
+    skin.addTexture ("metal", fr ("Métal brossé + brume"));
+    skin.addTexture ("brume", "Brume seule");
+    skin.addTexture ("lisse", fr ("Dégradé lisse"));
+
+    using F = eco::ControlFlags;
+    constexpr int noRename = F::canMove | F::canHide; // text updated by oraclee itself
+    auto add = [this] (juce::Component* c, const char* id, const juce::String& label, const char* group, int flags = F::allFlags)
+    {
+        if (c != nullptr) skin.registerControl (*c, id, label, juce::String::fromUTF8 (group), flags);
+    };
+    add (&loadButton, "header.load", "Charger", "En-tête");
+    add (&exportButton, "header.export", "Exporter", "En-tête");
+    add (&undoButton, "header.undo", "Undo", "En-tête");
+    add (&redoButton, "header.redo", "Redo", "En-tête");
+    add (&listenOrig, "header.original", "Original", "En-tête");
+    add (&listenRec, "header.recreated", fr ("Recréé"), "En-tête");
+
+    add (&fileLabel, "source.file", "Nom du fichier", "Source", noRename);
+    add (&infoLabel, "source.info", "Infos du sample", "Source", noRename);
+    add (&soundLabel, "source.sound", "Infos du son", "Source", noRename);
+
+    add (modeL, "analyse.mode.label", "Titre Mode", "Analyse");
+    add (&modeBox, "analyse.mode", "Mode", "Analyse", noRename);
+    add (sensL, "analyse.sensitivity.label", fr ("Titre Sensibilité"), "Analyse");
+    add (&sensKnob, "analyse.sensitivity", fr ("Sensibilité"), "Analyse", noRename);
+    add (minNoteL, "analyse.minnote.label", fr ("Titre Durée min"), "Analyse");
+    add (&minNoteKnob, "analyse.minnote", fr ("Durée min"), "Analyse", noRename);
+    add (&advancedButton, "analyse.advanced", fr ("Avancé"), "Analyse", noRename);
+    add (&reanalyseButton, "analyse.reanalyse", fr ("Réanalyser"), "Analyse");
+    add (lowL, "analyse.low.label", "Titre Note grave", "Analyse");
+    add (&lowSlider, "analyse.low", "Note grave", "Analyse", noRename);
+    add (highL, "analyse.high.label", fr ("Titre Note aiguë"), "Analyse");
+    add (&highSlider, "analyse.high", fr ("Note aiguë"), "Analyse", noRename);
+    add (splitL, "analyse.split.label", "Titre Limite basse", "Analyse");
+    add (&splitSlider, "analyse.split", "Limite basse", "Analyse", noRename);
+    add (polyL, "analyse.poly.label", "Titre Polyphonie", "Analyse");
+    add (&polySlider, "analyse.poly", "Polyphonie", "Analyse", noRename);
+    add (&drumsToggle, "analyse.drums", "Batterie", "Analyse");
+
+    add (sampleBpmL, "tempo.sample.label", "Titre BPM du sample", "Tempo");
+    add (&sampleBpmSlider, "tempo.sample", "BPM du sample", "Tempo", noRename);
+    add (&sampleAutoToggle, "tempo.sample.auto", "Auto", "Tempo");
+    add (sessionBpmL, "tempo.session.label", "Titre BPM session", "Tempo");
+    add (&sessionBpmSlider, "tempo.session", "BPM session", "Tempo", noRename);
+    add (&syncHostToggle, "tempo.session.daw", "DAW", "Tempo");
+    add (&sessionInfo, "tempo.info", "Infos tempo", "Tempo", noRename);
+    add (timingL, "tempo.timing.label", "Titre Calage", "Tempo");
+    add (&timingBox, "tempo.timing", "Calage", "Tempo", noRename);
+
+    add (&roll, "roll.area", "Piano roll", "Piano roll", noRename);
+    add (&drawTool, "roll.draw", "Crayon", "Piano roll");
+    add (&selectTool, "roll.select", fr ("Sélection"), "Piano roll");
+    add (&snapBox, "roll.snap", "Grille", "Piano roll", noRename);
+    add (&fitButton, "roll.fit", "Ajuster", "Piano roll");
+    add (&quantizeButton, "roll.quantize", "Quantize", "Piano roll");
+    add (&ghostToggle, "roll.ghosts", fr ("Fantômes"), "Piano roll");
+    add (&waveToggle, "roll.wave", "Onde", "Piano roll");
+    for (int i = 0; i < targetButtons.size(); ++i)
+        skin.registerControl (*targetButtons[i], "roll.target" + juce::String (i), fr ("Filtre ") + targetButtons[i]->getButtonText(), "Piano roll");
+
+    for (int i = 0; i < chips.size(); ++i)
+        skin.registerControl (*chips[i], "tracks.chip" + juce::String (i), chips[i]->title, "Pistes MIDI", noRename);
+    add (&mainDrag, "tracks.drag", "Glisser le MIDI", "Pistes MIDI", noRename);
+
+    add (&playButton, "play.button", "Lecture", "Lecture");
+    add (&positionLabel, "play.position", "Position", "Lecture", noRename);
+    add (&adaptiveToggle, "play.adaptive", fr ("Synthé adaptatif"), "Lecture");
+    add (&followToggle, "play.follow", "Jouer avec le DAW", "Lecture");
+    add (&loopToggle, "play.loop", "Boucler", "Lecture");
+
+    add (quantL, "export.quantize.label", "Titre Quantize export", "Export");
+    add (&quantBox, "export.quantize", "Quantize export", "Export", noRename);
+    add (dynL, "export.velocity.label", fr ("Titre Vélocité"), "Export");
+    add (&dynKnob, "export.velocity", fr ("Vélocité"), "Export", noRename);
+    add (&statusLabel, "status", fr ("Barre d'état"), "Bas", noRename);
+
+    skin.onChange = [this] { applySkin(); };
+    skin.attach (*this);
+}
+
+void Sample2MidiEditor::applySkin()
+{
+   #define ORACLEE_APPLY_COLOUR(name, argb, label, group) T::name = skin.colour (#name);
+    ORACLEE_COLOURS (ORACLEE_APPLY_COLOUR)
+   #undef ORACLEE_APPLY_COLOUR
+    T::fontFamily = skin.fontFamily();
+    T::fontScale = skin.fontScale();
+
+    lnf.refreshColours();
+    for (auto* l : labels)
+    {
+        l->setFont (T::spaced ((float) (double) l->getProperties().getWithDefault ("ecoSize", 11.0), 0.22f));
+        l->setColour (juce::Label::textColourId, T::dim);
+    }
+    fileLabel.setFont (T::font (14.0f, true));
+    fileLabel.setColour (juce::Label::textColourId, T::text);
+    infoLabel.setFont (T::font (12.0f));
+    soundLabel.setFont (T::font (11.0f));
+    for (auto* l : { &infoLabel, &soundLabel, &statusLabel })
+        l->setColour (juce::Label::textColourId, T::dim);
+    statusLabel.setFont (T::font (12.0f));
+    sessionInfo.setFont (T::font (12.5f, true));
+    sessionInfo.setColour (juce::Label::textColourId, T::accent2);
+    positionLabel.setFont (T::spaced (18.0f, 0.1f));
+    for (int t = -1; t < targetButtons.size() - 1; ++t)
+        targetButtons[t + 1]->getProperties().set ("colour", (juce::int64) (t < 0 ? T::accent : T::layer (t).darker (0.25f)).getARGB());
+    for (int i = 0; i < chips.size(); ++i)
+        chips[i]->colour = i < mex::numTracks ? T::layer (i) : T::accent2;
+
+    sendLookAndFeelChange();
+    rebuildBackground();
+    repaint();
 }
 
 Sample2MidiEditor::~Sample2MidiEditor()
@@ -458,6 +585,7 @@ Sample2MidiEditor::~Sample2MidiEditor()
 juce::Label& Sample2MidiEditor::makeLabel (const juce::String& text, float size)
 {
     auto* l = labels.add (new juce::Label ({}, text));
+    l->getProperties().set ("ecoSize", size);
     l->setFont (T::spaced (size, 0.22f));
     l->setColour (juce::Label::textColourId, T::dim);
     l->setBorderSize ({});
@@ -531,19 +659,20 @@ void Sample2MidiEditor::rebuildBackground()
     const int w = juce::jmax (1, getWidth()), h = juce::jmax (1, getHeight());
     background = juce::Image (juce::Image::RGB, w, h, true);
     juce::Graphics g (background);
-    juce::ColourGradient base (juce::Colour (0xff0b1220), 0.0f, 0.0f, juce::Colour (0xff04070c), 0.0f, (float) h, false);
+    juce::ColourGradient base (T::bgTop, 0.0f, 0.0f, T::bgBottom, 0.0f, (float) h, false);
     g.setGradientFill (base);
     g.fillAll();
+    const auto tex = skin.texture();
     juce::Random rng (7);
-    for (int i = 0; i < 6; ++i) // blue mist
+    for (int i = 0; tex != "lisse" && i < 6; ++i) // blue mist
     {
         const float cx = w * (0.15f + 0.7f * rng.nextFloat()), cy = h * (0.1f + 0.8f * rng.nextFloat());
         const float rad = w * (0.18f + 0.2f * rng.nextFloat());
-        juce::ColourGradient mist (juce::Colour (0xff2a4a7a).withAlpha (0.10f), cx, cy, juce::Colours::transparentBlack, cx + rad, cy, true);
+        juce::ColourGradient mist (T::mist.withAlpha (0.10f), cx, cy, juce::Colours::transparentBlack, cx + rad, cy, true);
         g.setGradientFill (mist);
         g.fillEllipse (cx - rad, cy - rad, rad * 2.0f, rad * 2.0f);
     }
-    for (int y = 0; y < h; ++y) // brushed steel streaks
+    for (int y = 0; tex == "metal" && y < h; ++y) // brushed steel streaks
     {
         g.setColour (juce::Colours::white.withAlpha (rng.nextFloat() * 0.035f));
         const float x0 = rng.nextFloat() * w * 0.3f;
@@ -743,6 +872,8 @@ void Sample2MidiEditor::resized()
         const int ks = juce::jmax (40, juce::jmin (100, a.getHeight()));
         dynKnob.setBounds (a.withSizeKeepingCentre (ks, ks));
     }
+
+    skin.applyLayout(); // Ecosysteme overrides, always last
 }
 
 bool Sample2MidiEditor::keyPressed (const juce::KeyPress& k)

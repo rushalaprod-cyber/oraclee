@@ -8,31 +8,56 @@
 
 // oraclee visual identity - same family as ravenn: navy steel, brushed metal,
 // electric-blue accents, letter-spaced capitals, bracket-cornered panels.
+// Every colour can be changed live from the Ecosysteme hub (see external/eco_skin).
+// X (name, default ARGB, label, group) - the editor declares them to the skin and copies
+// the skin's values back into these variables when it changes.
+#define ORACLEE_COLOURS(X) \
+    X (bg,       0xff060a11, "Fond",                 "Fond") \
+    X (bgTop,    0xff0b1220, "Dégradé haut",         "Fond") \
+    X (bgBottom, 0xff04070c, "Dégradé bas",          "Fond") \
+    X (mist,     0xff2a4a7a, "Brume",                "Fond") \
+    X (bg2,      0xff080d16, "Fond 2",               "Fond") \
+    X (panel,    0xff0b111c, "Panneaux",             "Panneaux") \
+    X (panel2,   0xff101826, "Boutons",              "Panneaux") \
+    X (panel3,   0xff172234, "Bouton enfoncé",       "Panneaux") \
+    X (line,     0xff1c2a3e, "Lignes",               "Panneaux") \
+    X (frame,    0xff2b3d57, "Cadres",               "Panneaux") \
+    X (text,     0xffdbe6f5, "Texte",                "Texte") \
+    X (dim,      0xff7d8ea8, "Texte secondaire",     "Texte") \
+    X (faint,    0xff3a4b64, "Texte désactivé",      "Texte") \
+    X (accent,   0xff3f8cff, "Accent",               "Accents") \
+    X (accent2,  0xff7cc4ff, "Accent clair",         "Accents") \
+    X (layer0,   0xff62c6ff, "Piste 1",              "Pistes") \
+    X (layer1,   0xff9a8cff, "Piste 2",              "Pistes") \
+    X (layer2,   0xffffb35c, "Piste 3",              "Pistes") \
+    X (layer3,   0xffff5f8f, "Piste 4",              "Pistes")
+
 namespace theme
 {
-const juce::Colour bg { 0xff060a11 };
-const juce::Colour bg2 { 0xff080d16 };
-const juce::Colour panel { 0xff0b111c };
-const juce::Colour panel2 { 0xff101826 };
-const juce::Colour panel3 { 0xff172234 };
-const juce::Colour line { 0xff1c2a3e };
-const juce::Colour frame { 0xff2b3d57 };
-const juce::Colour text { 0xffdbe6f5 };
-const juce::Colour dim { 0xff7d8ea8 };
-const juce::Colour faint { 0xff3a4b64 };
-const juce::Colour accent { 0xff3f8cff };  // electric blue
-const juce::Colour accent2 { 0xff7cc4ff }; // ice blue
+#define ORACLEE_DECLARE_COLOUR(name, argb, label, group) inline juce::Colour name { (juce::uint32) argb };
+ORACLEE_COLOURS (ORACLEE_DECLARE_COLOUR)
+#undef ORACLEE_DECLARE_COLOUR
+
+inline juce::String fontFamily; // empty = system font
+inline float fontScale = 1.0f;
 
 inline juce::Colour layer (int t)
 {
-    static const juce::Colour c[] = { juce::Colour (0xff62c6ff), juce::Colour (0xff9a8cff),
-                                      juce::Colour (0xffffb35c), juce::Colour (0xffff5f8f) };
-    return t >= 0 && t < 4 ? c[t] : text;
+    switch (t)
+    {
+        case 0: return layer0;
+        case 1: return layer1;
+        case 2: return layer2;
+        case 3: return layer3;
+        default: return text;
+    }
 }
 
 inline juce::Font font (float h, bool bold = false)
 {
-    return juce::Font (juce::FontOptions (h, bold ? juce::Font::bold : juce::Font::plain));
+    const int style = bold ? juce::Font::bold : juce::Font::plain;
+    if (fontFamily.isEmpty()) return juce::Font (juce::FontOptions (h * fontScale, style));
+    return juce::Font (juce::FontOptions (fontFamily, h * fontScale, style));
 }
 
 // toUpperCase that also handles French accents (é -> É ...)

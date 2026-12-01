@@ -2,12 +2,14 @@
 
 #include "PluginProcessor.h"
 #include "PianoRoll.h"
+#include <eco_skin/eco_skin.h>
 
 //==============================================================================
 class OracleeLookAndFeel : public juce::LookAndFeel_V4
 {
 public:
     OracleeLookAndFeel();
+    void refreshColours(); // after a skin change
     void drawButtonBackground (juce::Graphics&, juce::Button&, const juce::Colour&, bool, bool) override;
     void drawButtonText (juce::Graphics&, juce::TextButton&, bool, bool) override;
     void drawToggleButton (juce::Graphics&, juce::ToggleButton&, bool, bool) override;
@@ -85,9 +87,12 @@ private:
     juce::TextButton& makeButton (juce::TextButton&, const juce::String& text, const juce::String& tooltip);
     juce::File tempMidiFor (const std::vector<mex::Note>&, const juce::String& suffix);
     void setListen (bool original, bool recreated);
+    void setupSkin();
+    void applySkin();
 
     Sample2MidiProcessor& proc;
     OracleeLookAndFeel lnf;
+    eco::Skin skin { "oraclee", "oraclee", ORACLEE_VERSION }; // Ecosysteme hub: look + layout
     juce::TooltipWindow tooltips { this, 450 };
     juce::OwnedArray<juce::Label> labels;
     juce::Image background;
